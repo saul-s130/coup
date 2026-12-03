@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171817"><title>COUP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="game-page">
+  <div class="game-wrap">
+    <header class="game-header">
+      <a class="mini-brand" href="/"><span class="brand-mark small">C</span><span>COUP <small></small></span></a>
+      <div class="header-room"><span class="eyebrow">ROOM CODE</span><strong id="headerRoomCode">------</strong><button class="icon-btn" id="gameCopyCode" title="Copy room code" aria-label="Copy room code">Copy</button></div>
+      <div class="turn-chip" id="turnChip">Waiting for game</div>
+      <button class="btn btn-outline btn-small" id="gameLeaveBtn">Leave game</button>
+    </header>
+
+    <main class="game-layout">
+      <aside class="players-column">
+        <section class="panel players-panel">
+          <div class="section-title compact"><div><span class="eyebrow"></span><h2>Players</h2></div><span class="muted" id="deckCount">15 cards</span></div>
+          <div class="players-grid" id="gamePlayers"></div>
+        </section>
+      </aside>
+
+      <section class="center-column">
+        <section class="action-stage">
+          <div class="stage-heading"><span class="eyebrow"></span><h1></h1><p id="actionHint">Waiting for the game to begin</p></div>
+          <div class="actions-grid" id="actionsGrid"></div>
+          <div id="targetPicker" class="target-picker hidden"><label class="field-label" for="targetSelect">Choose your target</label><select id="targetSelect"></select><button class="btn btn-gold" id="confirmAction">Confirm</button></div>
+          <div id="responsePanel" class="response-panel hidden"></div><div id="losePanel" class="response-panel hidden"></div><div id="exchangePanel" class="response-panel hidden"></div>
+          <p class="feedback" id="gameError" role="status"></p>
+        </section>
+        <section class="panel influence-panel">
+          <div class="section-title compact"><div><span class="eyebrow"></span><h2>Your influence</h2></div><span class="muted"></span></div>
+          <div class="influence-cards" id="myCards"><div class="card-back">?</div><div class="card-back">?</div></div>
+        </section>
+      </section>
+
+      <aside class="right-column">
+        <section class="panel chat-panel">
+          <div class="section-title compact"><div><span class="eyebrow"></span><h2>Room chat</h2></div></div>
+          <div class="chat-tabs"><button class="chat-tab active" data-chat="all">Whole game</button><button class="chat-tab" data-chat="private">Private messaging</button></div>
+          <select id="privateTo" class="private-select hidden" aria-label="Message player"></select>
+          <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+          <form id="chatForm" class="chat-form"><input id="chatInput" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="send-btn" aria-label="Send message">Send</button></form>
+        </section>
+        <section class="panel rules-panel"><span class="eyebrow"></span><h3>Rules of the game</h3><ul><li><b>Income</b><span>+1 coin</span></li><li><b>Foreign Aid</b><span>+2 · Duke can block</span></li><li><b>Tax</b><span>+3 · Duke</span></li><li><b>Steal</b><span>Take 2 from another player · Captain</span></li><li><b>Exchange</b><span>Swap influences</span></li><li><b>Assassinate</b><span>3 coins · Assassin</span></li><li><b>Coup</b><span>7 coins · unblockable</span></li></ul></section>
+        <section class="panel log-panel"><div class="section-title compact"><div><span class="eyebrow"></span><h2>Game log</h2></div></div><ol id="gameLog" class="game-log"></ol></section>
+      </aside>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script><script src="/client.js"></script>
+</body>
+</html>

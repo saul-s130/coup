@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .admin-wrap{width:min(1240px,calc(100% - 36px));margin:36px auto 70px}
+    .admin-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+    .admin-head h1{font-family:'Playfair Display',serif;font-size:clamp(30px,5vw,48px);margin:4px 0}
+    .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .admin-panel{background:rgba(25,24,29,.94);border:1px solid rgba(214,177,105,.18);border-radius:18px;padding:22px;min-width:0}
+    .admin-panel.wide{grid-column:1/-1}
+    .admin-panel h2{font-family:'Playfair Display',serif;margin:0 0 14px;font-size:23px}
+    .admin-muted{color:#aaa5ad;font-size:13px;line-height:1.5}
+    .admin-login{max-width:460px;margin:70px auto}
+    .admin-login input,.admin-command input,.admin-filter{width:100%;background:#111015;border:1px solid #45404a;color:#f7f1e7;border-radius:9px;padding:12px;margin:8px 0 12px}
+    .admin-room{border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:15px;margin:12px 0;background:rgba(255,255,255,.025)}
+    .admin-room-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .admin-room h3{margin:0;font-size:17px}
+    .admin-tags{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+    .admin-tag{font-size:11px;border:1px solid #51483a;border-radius:99px;padding:4px 8px;color:#d8c39b}
+    .admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .admin-actions .btn{font-size:12px;padding:8px 11px}
+    .admin-table-wrap{overflow-x:auto}
+    .admin-table{width:100%;border-collapse:collapse;font-size:13px}
+    .admin-table th,.admin-table td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+    .admin-table th{color:#d9bd88;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+    .admin-chat-list,.admin-audit-list{max-height:480px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+    .admin-chat{background:#121116;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}
+    .admin-chat p{margin:6px 0 0;overflow-wrap:anywhere}
+    .admin-chat small{color:#aaa5ad}
+    .admin-command{display:grid;grid-template-columns:minmax(160px,230px) minmax(180px,1fr) auto;gap:10px;align-items:center}
+    .admin-command select{background:#111015;border:1px solid #45404a;color:#f7f1e7;border-radius:9px;padding:12px}
+    .admin-command input{margin:0}
+    .admin-result{min-height:24px;color:#e0c58e;margin-top:10px;font-size:13px}
+    .admin-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .admin-toolbar .admin-filter{max-width:300px;margin:0}
+    .hidden{display:none!important}
+    @media(max-width:760px){.admin-grid{grid-template-columns:1fr}.admin-panel.wide{grid-column:auto}.admin-command{grid-template-columns:1fr}.admin-head{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body class="game-page">
+  <main class="admin-wrap">
+    <header class="admin-head">
+      <div>
+        <p class="eyebrow">CONTROL</p>
+        <h1>Administration</h1>
+        <p class="admin-muted">Access is protected by the server's ADMIN_PASSWORD setting.</p>
+      </div>
+      <a class="btn btn-outline" href="/">Back to game</a>
+    </header>
+
+    <section class="panel admin-login" id="adminLogin">
+      <span class="eyebrow">AUTHORISED ACCESS</span>
+      <h2>Admin sign in</h2>
+      <form id="adminLoginForm">
+        <label class="field-label" for="adminPassword">Admin password</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Enter admin password">
+        <button class="btn btn-gold btn-wide" type="submit">Sign in</button>
+      </form>
+      <p class="feedback" id="adminLoginError" role="status"></p>
+      <p class="admin-muted">Set ADMIN_PASSWORD in hosting environment before signing in.</p>
+    </section>
+
+    <section id="adminDashboard" class="hidden">
+      <div class="admin-toolbar" style="margin-bottom:18px">
+        <span class="status-pill">ADMIN SESSION ACTIVE</span>
+        <button class="btn btn-outline btn-small" id="refreshAdmin">Refresh data</button>
+        <button class="btn btn-outline btn-small" id="adminLogout">Sign out</button>
+      </div>
+
+      <section class="admin-panel wide" style="margin-bottom:18px">
+        <h2>Admin commands</h2>
+        <p class="admin-muted">Commands are private to this dashboard and are never sent to the public room chat. Player card information shown here is hidden from ordinary players.</p>
+        <form id="adminCommandForm" class="admin-command">
+          <select id="commandRoom" aria-label="Choose room"></select>
+          <input id="adminCommand" placeholder="e.g. reveal Alex, replace Alex, restart, end, delete" autocomplete="off" required>
+          <button class="btn btn-gold" type="submit">Run command</button>
+        </form>
+        <p class="admin-result" id="adminCommandResult" role="status"></p>
+        <p class="admin-muted">Commands: <b>reveal PLAYER NAME</b>, <b>replace PLAYER NAME</b>, <b>set PLAYER NAME ROLE</b>, <b>restart</b>, <b>end</b>, <b>delete</b>.</p>
+      </section>
+
+      <div class="admin-grid">
+        <section class="admin-panel wide">
+          <h2>Current rooms and games</h2>
+          <div id="currentRooms"></div>
+        </section>
+
+        <section class="admin-panel wide">
+          <div class="admin-toolbar" style="justify-content:space-between;margin-bottom:12px">
+            <h2 style="margin:0">Chat archive</h2>
+            <input class="admin-filter" id="chatFilter" placeholder="Filter by room, player or message">
+          </div>
+          <p class="admin-muted">This view includes room chat and private messages. Players should be told that messages may be reviewed by administrators.</p>
+          <div class="admin-chat-list" id="chatArchive"></div>
+        </section>
+
+        <section class="admin-panel wide">
+          <h2>Completed games</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Room</th><th>Started</th><th>Finished</th><th>Winner</th><th>Players</th><th>Game log</th></tr></thead>
+              <tbody id="pastGames"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel wide">
+          <h2>Admin audit log</h2>
+          <div class="admin-audit-list" id="adminAudit"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>
