@@ -232,7 +232,7 @@ io.on('connection', socket => {
       const player = room.game.players.find(p =>
         p.name.toLowerCase() === playerName.toLowerCase()
       );
-      if (!player) throw new Error('Player not found in that room.');
+      if (!player) throw new Error('Player not found in that game.');
       const replacement = games.setCardRole(room, player.id, role);
       audit('Admin assigned a card', {
         roomCode: room.code,
