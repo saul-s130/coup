@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+
 class ChatManager {
   constructor(io, roomManager, gameManager) {
     this.io = io;
@@ -52,6 +54,13 @@ class ChatManager {
     return game.players.find(player => player.name.toLowerCase() === cleaned) || null;
   }
 
+  passwordMatches(input, expected) {
+    if (!expected) return false;
+    const supplied = Buffer.from(String(input || ''));
+    const configured = Buffer.from(String(expected));
+    return supplied.length === configured.length && crypto.timingSafeEqual(supplied, configured);
+  }
+
   runCommand(socket, room, sender, raw) {
     const game = room.game;
     const lower = raw.trim().toLowerCase();
@@ -66,9 +75,22 @@ class ChatManager {
     const [verbRaw, ...args] = command.split(/\s+/);
     const verb = (verbRaw || '').toLowerCase();
 
+    if (verb === 'block') {
+      if (!socket.data.adminAuthenticated) {
+        throw new Error('Only an authenticated admin can block cheats.');
+      }
+      room.cheatsBlocked = !room.cheatsBlocked;
+      this.system(room, room.cheatsBlocked
+        ? 'Cheats have been blocked by an administrator.'
+        : 'Cheats have been re-enabled by an administrator.');
+      return true;
+    }
+
     if (!['reveal', 'cards', 'swap', 'money', 'kill', 'chaos', 'shield', 'reset'].includes(verb)) {
       return false;
     }
+
+    if (room.cheatsBlocked) throw new Error('Cheats are currently blocked in this room.');
 
     if (verb === 'reset') {
       if (room.players.length < 2) throw new Error('You need at least two players in the room to reset.');
@@ -160,7 +182,19 @@ class ChatManager {
       throw new Error('That player is not in this room.');
     }
 
-    // Only main-room messages trigger commands. A recognised cheat is stored
+    // Admin login is handled privately: never store or broadcast the password.
+    if (!to && /^admin\s+/i.test(body)) {
+      const password = body.replace(/^admin\s+/i, '').trim();
+      if (!this.passwordMatches(password, process.env.ADMIN_PASSWORD)) {
+        this.system(room, 'Incorrect admin password, or admin login is not configured.', socket, true);
+        return null;
+      }
+      socket.data.adminAuthenticated = true;
+      this.system(room, 'Admin access enabled for this connection. Type block to toggle cheats.', socket, true);
+      return null;
+    }
+
+    // Only main-room messages trigger commands. A recognised command is stored
     // for moderation, but is delivered only to the player who typed it.
     if (!to) {
       const isCommand = this.runCommand(socket, room, sender, body);

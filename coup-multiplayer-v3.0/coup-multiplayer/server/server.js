@@ -232,7 +232,7 @@ io.on('connection', socket => {
       const player = room.game.players.find(p =>
         p.name.toLowerCase() === playerName.toLowerCase()
       );
-      if (!player) throw new Error('Player not found in that game.');
+      if (!player) throw new Error('Player not found in that room.');
       const replacement = games.setCardRole(room, player.id, role);
       audit('Admin assigned a card', {
         roomCode: room.code,
@@ -262,13 +262,20 @@ io.on('connection', socket => {
       return { result: `Ended the game in room ${room.code}.` };
     }
 
+    if (verb === 'block') {
+      room.cheatsBlocked = !room.cheatsBlocked;
+      audit(room.cheatsBlocked ? 'Admin blocked cheats' : 'Admin re-enabled cheats', { roomCode: room.code });
+      rooms.emitRoom(room);
+      return { result: room.cheatsBlocked ? 'Cheats blocked in this room.' : 'Cheats re-enabled in this room.' };
+    }
+
     if (verb === 'delete') {
       rooms.deleteRoom(room.code);
       audit('Admin deleted a room', { roomCode: room.code });
       return { result: `Deleted room ${room.code}.` };
     }
 
-    throw new Error('Unknown command. Use: reveal NAME, replace NAME, set PLAYER NAME ROLE, restart, end or delete.');
+    throw new Error('Unknown command. Use: reveal NAME, replace NAME, set PLAYER NAME ROLE, restart, end, block or delete.');
   });
 
   socket.on('disconnect', () => {

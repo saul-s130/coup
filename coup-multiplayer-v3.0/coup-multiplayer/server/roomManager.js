@@ -27,6 +27,7 @@ class RoomManager {
       hostId: socket.id,
       players: [],
       game: null,
+      cheatsBlocked: false,
       createdAt: new Date().toISOString()
     };
     this.rooms.set(code, room);
